@@ -6,6 +6,7 @@ import { useLive } from '../live/LiveProvider'
 import { acted, currentStep, isAtWork, visitsOf, type DeviceRun } from '../live/live'
 import { DECISION_LABEL, PRESS_TRACK, SITUATION_STATUS, STEP_LABEL, VISIT_REASON, VISIT_STATUS, WIRELESS_LABEL, sentence } from '../live/labels'
 import { LiveBar } from './LiveBar'
+import { RobotJob } from './RobotJob'
 
 // Situation → plan → wireless (S5) → visit list → press (S6), for the newest situation.
 // The robot is sent by the system, not by hand: this page only shows it, and asks the resident
@@ -60,8 +61,13 @@ export function FlowPage() {
           )}
         </li>
 
+        <li className="flow-step">
+          <h2>3. Robot job: where it goes and what it presses</h2>
+          <RobotJob situation={situation} />
+        </li>
+
         <li className="flow-step" aria-label="Wireless results">
-          <h2>3. Wireless (S5)</h2>
+          <h2>4. Wireless (S5)</h2>
           <table className="table">
             <thead><tr><th>Device</th><th>Channel</th><th>Result</th></tr></thead>
             <tbody>
@@ -80,7 +86,7 @@ export function FlowPage() {
         </li>
 
         <li className="flow-step" aria-label="Visit order">
-          <h2>4. Robot visits (S6)</h2>
+          <h2>5. Robot visits (S6)</h2>
           {visits.length === 0 && <p className="muted">{visitsNote(acted(situation))}</p>}
           <ol className="visits">
             {visits.map((v) => {
@@ -99,7 +105,7 @@ export function FlowPage() {
         </li>
 
         <li className="flow-step">
-          <h2>5. Press progress</h2>
+          <h2>6. Press progress</h2>
           {current ? <Track run={current} name={devices.name(current.device_id)} /> : <p className="muted">The robot is not pressing anything now.</p>}
         </li>
       </ol>

@@ -9,6 +9,7 @@ import { RobotPage } from './pages/RobotPage'
 import { RoutinesPage } from './pages/RoutinesPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { MenuPage } from './pages/MenuPage'
+import { StoryPage } from './pages/StoryPage'
 import { DemoPage } from './pages/DemoPage'
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="routines" element={<RoutinesPage />} />
         <Route path="menu" element={<MenuPage />} />
         <Route path="demo" element={<DemoPage />} />
+        <Route path="story" element={<StoryPage />} />
       </Route>
       </Routes>
     </AuthGate>

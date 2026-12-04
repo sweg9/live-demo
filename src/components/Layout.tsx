@@ -5,6 +5,7 @@ import { useOpenFailures } from '../live/runs'
 import { NoteText } from '../pages/Notifications'
 import { ArriveButton } from './ArriveButton'
 import { EmergencyStop } from './EmergencyStop'
+import { START_FLOW } from '../pages/StoryPage'
 import { Icon, type IconName } from './Icon'
 import { ProactiveToggle } from './ProactiveToggle'
 import { SignOut } from './SignOut'
@@ -61,7 +62,8 @@ export function Layout() {
       </aside>
 
       <header className="topbar">
-        <h1>{page?.label ?? 'NOVA'}</h1>
+        {/* On Home the title also starts the coming-home flow, for the video (no visible Start). */}
+        <h1 onClick={pathname === '/' ? () => window.dispatchEvent(new Event(START_FLOW)) : undefined}>{page?.label ?? 'NOVA'}</h1>
         <div className="topbar-actions">
           <Notifications />
           <ArriveButton />

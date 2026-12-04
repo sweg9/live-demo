@@ -132,9 +132,9 @@ describe('Live refresh', () => {
 describe('Home tiles', () => {
   it('shows the three control kinds NOVA maps, each with its Verified count (C-02, C-08)', async () => {
     await renderAt('/', { ...initialLive, connected: true })
-    // fixtures: switches 5 (4 Verified), power strip 1 (1 Verified), toggle 1 (Stale)
+    // fixtures: switches 5 (4 Verified), power strips 2 (1 Verified), toggle 1 (Stale)
     expect(await screen.findByRole('link', { name: 'Wall switches: 4 of 5 Verified' })).toHaveAttribute('href', '/mappings')
-    expect(screen.getByRole('link', { name: 'Power strips: 1 of 1 Verified' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Power strips: 1 of 2 Verified' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Toggles: 0 of 1 Verified' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Situation' })).toHaveAttribute('href', '/flow')
     expect(screen.getByRole('link', { name: 'Needs you' })).toHaveAttribute('href', '/failures')

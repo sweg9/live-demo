@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState, type ComponentProps } from 'react'
 import { HomeMap } from './HomeMap'
 import type { Source } from './HomeMap3D'
 import { TEXTURED_URL } from './urls'
+import { ZONE_COLOUR } from './PlanModel'
+import type { Zone } from './roomMap'
 
 // The map with a 2D / 3D switch, and in 3D a choice of what to show: the clean model (default),
 // the raw scan, or the photo-textured scan (only on the owner's computer, C-05). Pages pass the
@@ -9,7 +11,7 @@ import { TEXTURED_URL } from './urls'
 // (old browsers, tests) only 2D is offered.
 
 const HomeMap3D = lazy(() => import('./HomeMap3D'))
-type Props = ComponentProps<typeof HomeMap>
+type Props = ComponentProps<typeof HomeMap> & { reveal?: (r: Zone) => boolean }
 type Mode = '2d' | '3d'
 
 const KEY = 'nova.mapView' // display preferences only
@@ -17,6 +19,7 @@ const SOURCE_KEY = 'nova.mapSource'
 const hasWebGL = () => typeof window !== 'undefined' && 'WebGL2RenderingContext' in window
 
 export function MapView(props: Props) {
+  const { reveal: _reveal, ...plain } = props // eslint-disable-line @typescript-eslint/no-unused-vars -- the plan has its own pieces
   const [mode, setMode] = useState<Mode>(() => (hasWebGL() ? ((localStorage.getItem(KEY) as Mode) ?? '3d') : '2d'))
   const [source, setSource] = useState<Source>(() => (localStorage.getItem(SOURCE_KEY) as Source) ?? 'model')
   const photo = usePhotoAvailable()
@@ -51,14 +54,34 @@ export function MapView(props: Props) {
           )}
         </div>
       )}
-      {mode === '3d' ? (
-        <Suspense fallback={<div className="home-map-3d loading muted">Loading 3D…</div>}>
-          <HomeMap3D {...props} source={shown} />
+      {/* 3D and, with WebGL, 2D are the map team's model itself (room_map.glb); 2D looks straight
+          down at it. Without WebGL, 2D falls back to the plan drawn from the map data. */}
+      {mode === '3d' || hasWebGL() ? (
+        <Suspense fallback={<div className="home-map-3d loading muted">Loading the map…</div>}>
+          <HomeMap3D {...props} source={mode === '3d' ? shown : 'model'} top={mode === '2d'} />
         </Suspense>
       ) : (
-        <HomeMap {...props} />
+        <HomeMap {...plain} />
       )}
+      {(hasWebGL() || props.scene.zones.length > 0) && <ZoneLegend />}
     </div>
+  )
+}
+
+/** What the floor colours mean (the map team's zones). */
+function ZoneLegend() {
+  const items = [
+    ['room', 'Room zone'],
+    ['corridor', 'Corridor zone'],
+    ['door', 'Door zone'],
+    ['nogo', 'No-go zone'],
+  ] as const
+  return (
+    <ul className="zone-legend" aria-label="Floor colours">
+      {items.map(([k, label]) => (
+        <li key={k}><i style={{ background: ZONE_COLOUR[k] }} />{label}</li>
+      ))}
+    </ul>
   )
 }
 

@@ -64,7 +64,7 @@ export function HomeMap({ scene, selection = null, onSelect, robot, route = [], 
         />
       ))}
 
-      {route.map((s) => (
+      {route.filter((s) => !s.via).map((s) => (
         <g key={s.n} className={`stop${s.done ? ' done' : ''}`} aria-label={`Visit ${s.n}`}>
           <circle cx={s.at.x} cy={s.at.y} r={15} />
           <text x={s.at.x} y={s.at.y + 5} textAnchor="middle">{s.n}</text>
@@ -84,7 +84,7 @@ export function HomeMap({ scene, selection = null, onSelect, robot, route = [], 
             onClick={onSelect && pick(s)}
             onKeyDown={onSelect && keys(s)}
           >
-            <circle cx={d.at.x} cy={d.at.y} r={18} />
+            {d.box ? <rect className="unit" x={d.box.x} y={d.box.y} width={d.box.w} height={d.box.d} rx={4} /> : <circle cx={d.at.x} cy={d.at.y} r={18} />}
             <text className="item-label" x={d.at.x} y={d.at.y + 40} textAnchor="middle">{d.name}</text>
           </g>
         )
@@ -104,7 +104,6 @@ export function HomeMap({ scene, selection = null, onSelect, robot, route = [], 
             onKeyDown={onSelect && keys(s)}
           >
             <rect x={c.at.x - 12} y={c.at.y - 12} width={24} height={24} rx={5} />
-            {c.caution && <text className="caution-mark" x={c.at.x} y={c.at.y + 6} textAnchor="middle">!</text>}
           </g>
         )
       })}

@@ -59,8 +59,8 @@ export function MappingsPage() {
         </div>
       )}
       {[...rooms].map(([room, list]) => (
-        <div key={room}>
-          <h2>{room}</h2>
+        <div key={room} className="room-group">
+          <div className="room-head"><h2>{room}</h2><span>{`${list.length} ${list.length === 1 ? 'switch' : 'switches'}`}</span></div>
           <table className="table">
             <thead>
               <tr><th>Control</th><th>Device</th><th>Status</th><th>Confidence</th><th /></tr>
@@ -115,7 +115,7 @@ export function MappingsPage() {
       {change.isError && (
         <p role="alert" className="error">{change.error instanceof ApiError ? change.error.message : 'The device could not be changed.'}</p>
       )}
-      <p className="muted">A changed device goes back to Pending: nothing runs it until it is checked or confirmed again. Asking for a new check needs an API route that does not exist yet.</p>
+      <p className="muted">A changed device goes back to Pending and does not run until someone confirms it again.</p>
     </section>
   )
 }

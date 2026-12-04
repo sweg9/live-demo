@@ -20,6 +20,9 @@ const PATHS = {
   switch: 'M7 3h10v18H7zM10.5 7h3v10h-3zM10.5 12h3',
   power_strip: 'M2 9h17v6H2zM6 12h.01M10 12h.01M14 12h.01M19 12h3',
   toggle: 'M8 4h8v16H8zM12 13l3-6M12 13h.01',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
+  aircon: 'M3 5h18v8H3zM6 10h12M8 16.5c0 1-1 1.5-1 2.5M12 16.5c0 1-1 1.5-1 2.5M16 16.5c0 1-1 1.5-1 2.5',
+  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
 } as const
 
 export type IconName = keyof typeof PATHS

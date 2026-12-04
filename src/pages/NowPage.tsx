@@ -12,11 +12,26 @@ import { Notifications } from './Notifications'
 import { MapView } from '../map/MapView'
 import { robotPoint, spotStops, visitStops } from '../map/model'
 import { useScene } from '../map/useScene'
+import { useEffect, useState } from 'react'
+import { START_FLOW, StoryView } from './StoryPage'
 
 // Home: what is happening right now, as square tiles two per row (situation, robot, what waits
 // for the resident, and the three control kinds NOVA maps). Each tile leads to the page that tells more.
 
 export function NowPage() {
+  // The flow starts from a click on the Home title (Layout), with no visible button: each click
+  // starts it again from the beginning.
+  const [run, setRun] = useState(0)
+  useEffect(() => {
+    const go = () => setRun((n) => n + 1)
+    window.addEventListener(START_FLOW, go)
+    return () => window.removeEventListener(START_FLOW, go)
+  }, [])
+  if (run) return <StoryView key={run} autoStart />
+  return <Home />
+}
+
+function Home() {
   const live = useLive()
   const devices = useDevices()
   const map = useScene()
@@ -31,96 +46,74 @@ export function NowPage() {
   const robot = live.robot
   const task = robot.task
   const visits = situation ? visitsOf(live, situation.situation_id) : []
-  const tone = robot.state === 'stopped' || robot.ral.state === 'error' ? 'tone-red' : robot.state === 'idle' && !task ? 'tone-gray' : 'tone-green'
 
   return (
-    <section className="home">
+    <section className="home fg">
       <LiveBar />
 
-      <div className="home-top">
-        {/* Square tiles, two per row, as in a home app's control list: icon and state on top, name below */}
-        <div className="home-tiles">
-          <Link to="/flow" className="hub-tile ink" aria-label="Situation">
-            <span className="tile-top">
-              <span className="bubble"><Icon name="flow" size={24} /></span>
-              {situation && <span className="tile-state">{situation.status === 'waiting_for_answer' ? 'Answer' : SITUATION_STATUS[situation.status]}</span>}
-            </span>
-            <span className="tile-body">
-              <span className="eyebrow">Situation</span>
-              <strong className="tile-title">{situation ? situation.summary : 'Waiting for a situation.'}</strong>
-              {situation && <span className="muted small">{new Date(situation.received_at).toLocaleTimeString()}</span>}
-            </span>
-          </Link>
+      {/* The team's Figma design: one dark scene card, then plain sections divided by thin lines. */}
+      {/* The most important thing on Home is the situation, so it is the largest text: no picture
+          around it (toss-tech-design visual-style §2.3, §3.3). */}
+      <Link to="/flow" className="fg-head fg-head-card" aria-label="Situation">
+        <span className="fg-head-label">{situation ? `Situation · ${new Date(situation.received_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${situation.status === 'waiting_for_answer' ? 'Answer needed' : SITUATION_STATUS[situation.status]}` : 'No situation now'}</span>
+        <span className="fg-head-title">{situation ? situation.summary : 'Waiting for a situation.'}</span>
+        <span className="fg-head-more">See what runs<Icon name="chevron" size={16} /></span>
+      </Link>
 
-          <Link to="/robot" className="hub-tile" aria-label="Robot">
-            <span className="tile-top">
-              <span className={`bubble ${tone}`}><Icon name="robot" size={24} /></span>
-              {task?.step && robot.ral.state !== 'error' && <span className="tile-state">{ROBOT_STATE[robot.state]}</span>}
-            </span>
-            <span className="tile-body">
-              <span className="eyebrow">Robot</span>
-              <strong className="tile-title">{robot.ral.state === 'error' ? 'Error: check the robot' : task?.step ? STEP_LABEL[task.step] : ROBOT_STATE[robot.state]}</strong>
-              {task?.text && (
-                <span className="muted small clamp">
-                  {sentence(task.text)}
-                  {task.device_id && ` · ${devices.name(task.device_id)}`}
-                </span>
-              )}
-            </span>
-          </Link>
+      <div className="fg-block">
+        <div className="fg-row-head"><span className="fg-label">Needs you</span><span className="fg-small">{`${waiting} waiting`}</span></div>
+        <div className="fg-cta">
+          <div>
+            <h2 className="fg-h2">{waiting ? `${waiting} ${waiting === 1 ? 'run waits' : 'runs wait'} for your choice` : 'Nothing is waiting for you'}</h2>
+            <p className="fg-sub">Each one waits until you choose.</p>
+          </div>
+          <Link to="/failures" className="fg-pill" aria-label="Needs you">Review<Icon name="chevron" size={16} /></Link>
+        </div>
+      </div>
 
-          <Link to="/failures" className={`hub-tile ${waiting ? 'attention' : ''}`} aria-label="Needs you">
-            <span className="tile-top">
-              <span className={`bubble ${waiting ? 'tone-amber' : 'tone-green'}`}><Icon name="alert" size={24} /></span>
-              <span className="tile-count"><b>{waiting}</b></span>
-            </span>
-            <span className="tile-body">
-              <span className="eyebrow">Needs you</span>
-              <strong className="tile-title">{waiting ? `${waiting === 1 ? 'run waits' : 'runs wait'} for your choice` : 'Nothing is waiting for you'}</strong>
-              <span className="muted small">Nothing is tried again on its own.</span>
-            </span>
-          </Link>
-
+      <div className="fg-block">
+        <div className="fg-row-head"><h2 className="fg-h3">Switches and strips</h2><span className="fg-small">{`${controls.length} found`}</span></div>
+        <ul className="fg-list">
           {CONTROL_KINDS.map((kind) => {
             const mine = controls.filter((c) => c.kind === kind)
             const ok = mine.filter((c) => verified.has(c.control_id)).length
             return (
-              <Link key={kind} to="/mappings" className="hub-tile" aria-label={`${CONTROL_KIND_LABEL[kind]}: ${ok} of ${mine.length} Verified`}>
-                <span className="tile-top">
-                  <span className="bubble tone-accent"><Icon name={kind} size={24} /></span>
-                  <span className="tile-count"><b>{ok}</b>/{mine.length}</span>
-                </span>
-                <span className="tile-body">
-                  <span className="eyebrow">Verified</span>
-                  <strong className="tile-title">{CONTROL_KIND_LABEL[kind]}</strong>
-                </span>
-              </Link>
+              <li key={kind}>
+                <Link to="/mappings" className="fg-item" aria-label={`${CONTROL_KIND_LABEL[kind]}: ${ok} of ${mine.length} Verified`}>
+                  <span className={`fg-icon${ok ? ' on' : ''}`}><Icon name={kind} size={22} /></span>
+                  <span className="fg-item-text"><strong>{CONTROL_KIND_LABEL[kind]}</strong><span>{`${ok} of ${mine.length} verified`}</span></span>
+                  <span className="fg-chev"><Icon name="chevron" size={18} /></span>
+                </Link>
+              </li>
             )
           })}
-        </div>
-
-        <article className="card map-tile">
-          <div className="card-head">
-            <h2 className="eyebrow">Home map</h2>
-            <Link className="pill" to="/mappings">Devices</Link>
-          </div>
-          {map.scene ? (
-            <MapView
-              scene={map.scene}
-              robot={robotPoint(map.scene, robot)}
-              route={visits.some((v) => !['done', 'failed', 'cancelled'].includes(v.status)) ? visitStops(map.scene, visits) : spotStops(map.scene, robot.plan)}
-              label="The robot and its route on the home map"
-            />
-          ) : (
-            <p className="muted">{map.noMap ? 'The home map is not set up yet.' : map.error ? `Could not load the map: ${map.error.message}` : 'Loading the map…'}</p>
-          )}
-          <p className="muted small">The robot's camera stays at home: no video leaves the home (C-05).</p>
-        </article>
+        </ul>
       </div>
 
-      <div className="section-head">
-        <h2>Running or waiting ({active.length})</h2>
+      <Link to="/robot" className="fg-robot" aria-label="Robot">
+        <span className="fg-robot-icon"><Icon name="robot" size={24} /></span>
+        <span className="fg-item-text">
+          <strong>{robot.ral.state === 'error' ? 'Error: check the robot' : task?.step ? STEP_LABEL[task.step] : ROBOT_STATE[robot.state]}</strong>
+          <span>{task?.text ? <>{sentence(task.text)}{task.device_id && ` · ${devices.name(task.device_id)}`}</> : 'Waiting at the dock'}</span>
+        </span>
+      </Link>
+
+      <div className="fg-block">
+        <div className="fg-row-head"><h2 className="fg-h3">Home map</h2><Link className="fg-link" to="/mappings">Devices</Link></div>
+        {map.scene ? (
+          <MapView
+            scene={map.scene}
+            robot={robotPoint(map.scene, robot)}
+            route={visits.some((v) => !['done', 'failed', 'cancelled'].includes(v.status)) ? visitStops(map.scene, visits) : spotStops(map.scene, robot.plan)}
+            label="The robot and its route on the home map"
+          />
+        ) : (
+          <p className="muted">{map.noMap ? 'The home map is not set up yet.' : map.error ? `Could not load the map: ${map.error.message}` : 'Loading the map…'}</p>
+        )}
+        <p className="fg-sub">Camera video never leaves the home (C-05).</p>
       </div>
+
+      <div className="fg-row-head fg-sec"><h2 className="fg-h3">Running or waiting ({active.length})</h2></div>
       {active.length === 0 ? (
         <p className="empty">Nothing is running.</p>
       ) : (
@@ -139,9 +132,7 @@ export function NowPage() {
         </ul>
       )}
 
-      <div className="section-head">
-        <h2>Finished ({finished.length})</h2>
-      </div>
+      <div className="fg-row-head fg-sec"><h2 className="fg-h3">Finished ({finished.length})</h2></div>
       {finished.length > 0 && (
         <ul className="list-card results">
           {finished.map((i) => {

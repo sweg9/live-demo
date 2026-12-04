@@ -20,7 +20,8 @@ export function HistoryPage() {
   const verified = mappings.data ? verifiedShare(mappings.data) : null
 
   return (
-    <section>
+    <section className="activity">
+      <div className="sec-head"><h2>Overview</h2></div>
       <div className="stat-row">
         <Stat label="Wireless success" value={pct(rates.wireless)} />
         <Stat label="Press success" value={pct(rates.arm)} />
@@ -30,6 +31,7 @@ export function HistoryPage() {
       <p className="muted small" aria-label="Stats scope">
         {runs.data.length >= RUNS_LIMIT ? `From the newest ${RUNS_LIMIT} runs.` : `From all ${runs.data.length} runs so far.`}
       </p>
+      <div className="sec-head"><h2>Patterns</h2></div>
       <div className="rank-row">
         <RankList title="Why runs did not succeed" items={failureReasons(runs.data)} empty="Every run succeeded." />
         <RankList
@@ -38,7 +40,7 @@ export function HistoryPage() {
           empty="No runs yet."
         />
       </div>
-      <h2>Runs</h2>
+      <div className="sec-head"><h2>Runs</h2><span>{`${runs.data.length} in total`}</span></div>
       <ul className="runs">
         {runs.data.map((r) => (
           <li key={r.run_id} id={`run-${r.run_id}`} className={`run ${r.result}`}>

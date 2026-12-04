@@ -30,7 +30,7 @@ describe('map model', () => {
 
   it('marks a power strip as caution', () => {
     expect(scene.controls.find((c) => c.id === 'ctl-bed-strip')?.caution).toBe(true)
-    expect(scene.controls.filter((c) => c.caution)).toHaveLength(1)
+    expect(scene.controls.filter((c) => c.caution)).toHaveLength(2) // both power strips picked on the scan
   })
 
   it('highlights a switch with its link and device', () => {
@@ -78,18 +78,20 @@ describe('FR-02 mappings on the map', () => {
   it('works from the keyboard and shows the caution tag', async () => {
     renderMappings()
     const map = await screen.findByRole('img', { name: 'Switches and devices on the home map' })
-    within(map).getByRole('button', { name: /Power strip.*caution/ }).focus()
+    within(map).getByRole('button', { name: /Power strip → Heater, caution/ }).focus()
     await userEvent.keyboard('{Enter}')
     expect(within(screen.getByLabelText('Selected item')).getByText(/do not press directly/)).toBeInTheDocument()
   })
 })
 
 describe('closed doors', () => {
-  it('draws a gap out of the plan as a closed door, and keeps the doorways inside open', () => {
-    expect(closedDoors(layout.walls ?? [], layout.rooms)).toEqual([
-      [96, 148, 186, 148, 12], // the neighbours' doors across the hallway
-      [512, 148, 602, 148, 12],
-    ])
+  it('keeps the doorways inside the home open (the model of the map team has no door out of the plan)', () => {
+    expect(closedDoors(layout.walls ?? [], layout.rooms)).toEqual([])
+  })
+
+  it('draws a door-sized gap with a room on one side only as a closed door', () => {
+    const rooms = [{ room: 'Hallway', x: 0, y: 100, w: 600, h: 200 }]
+    expect(closedDoors([[0, 100, 100, 100, 10], [190, 100, 600, 100, 10]], rooms)).toEqual([[100, 100, 190, 100, 10]])
   })
 
   it('needs a door-sized gap', () => {
@@ -97,5 +99,14 @@ describe('closed doors', () => {
     expect(closedDoors([[0, 100, 100, 100, 10], [130, 100, 300, 100, 10]], rooms)).toEqual([]) // 30 cm: a crack
     expect(closedDoors([[0, 100, 100, 100, 10], [300, 100, 600, 100, 10]], rooms)).toEqual([]) // 2 m: an opening
     expect(closedDoors([[0, 100, 100, 100, 10], [190, 100, 600, 100, 10]], rooms)).toEqual([[100, 100, 190, 100, 10]])
+  })
+})
+
+describe('air conditioners as boxes', () => {
+  it('are as wide as the desk beside them, half as deep, against the window wall', () => {
+    const ac = buildScene(layout, controls, devices, mappings).devices.find((d) => d.id === 'dev-aircon-b')
+    expect(ac?.box).toEqual({ x: 380, y: 777, w: 100, d: 50 }) // desk 100 cm wide; window wall face at 827
+    const a = buildScene(layout, controls, devices, mappings).devices.find((d) => d.id === 'dev-aircon')
+    expect(a?.box).toMatchObject({ w: 97, d: 48.5 })
   })
 })
